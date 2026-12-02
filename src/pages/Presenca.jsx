@@ -55,7 +55,7 @@ export default function Presenca() {
       <form className="card form" onSubmit={enviar} noValidate>
         <h2 style={titulo}>{f.titulo} - {dataBR(f.data)}</h2>
         {f.leitura && <p><strong>Leitura da vez:</strong> {f.leitura}</p>}
-        {f.aviso && <p>⚠️ {f.aviso}</p>}
+        {f.aviso && <p> {f.aviso}</p>}
 
         <label>Nome completo *
           <input required autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} />

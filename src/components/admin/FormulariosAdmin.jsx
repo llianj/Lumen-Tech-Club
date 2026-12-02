@@ -232,20 +232,20 @@ export default function FormulariosAdmin() {
       {msg && <p className={`msg ${msg.t}`}>{msg.m}</p>}
 
       {forms.length > 0 && (
-        <div className="card admin-form-filters">
-          <label className="admin-filter-field" style={{ flex: '2 1 220px' }}>Buscar por nome
+        <div className={`card admin-form-filters${temFiltro ? ' has-clear' : ''}`}>
+          <label className="admin-filter-field">Buscar por nome
             <span className="admin-filter-control">
               <AdminIcon name="search" className="admin-filter-icon" />
               <input type="search" placeholder="Título, leitura ou data" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </span>
           </label>
-          <label className="admin-filter-field" style={{ flex: '1 1 150px' }}>Data de
+          <label className="admin-filter-field">Data de
             <span className="admin-filter-control">
               <AdminIcon name="calendar-start" className="admin-filter-icon" />
               <input type="date" value={de} max={ate || undefined} onChange={(e) => setDe(e.target.value)} />
             </span>
           </label>
-          <label className="admin-filter-field" style={{ flex: '1 1 150px' }}>Data até
+          <label className="admin-filter-field">Data até
             <span className="admin-filter-control">
               <AdminIcon name="calendar-end" className="admin-filter-icon" />
               <input type="date" value={ate} min={de || undefined} onChange={(e) => setAte(e.target.value)} />
