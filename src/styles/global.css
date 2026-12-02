@@ -202,6 +202,7 @@ p{margin-bottom:16px}
 .admin-item{display:flex;align-items:center;gap:16px;padding:16px;box-shadow:var(--shadow-sm)}
 .admin-info{flex:1;min-width:0;overflow-wrap:anywhere}
 .admin-actions{display:flex;gap:10px;flex-wrap:wrap}
+.admin-responses-actions{margin:8px 0 16px}
 .admin-form{max-width:none;margin-top:16px}
 .btn-sm{padding:8px 14px;font-size:.8rem;box-shadow:var(--shadow-sm)}
 .btn-danger{background:var(--rose,#E1446E);color:#fff}

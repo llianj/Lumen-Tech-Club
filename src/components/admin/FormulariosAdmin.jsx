@@ -148,7 +148,7 @@ export default function FormulariosAdmin() {
         </div>
         {msg && <p className={`msg ${msg.t}`}>{msg.m}</p>}
         <p><strong>{respostas.length}</strong> presença(s) registrada(s) · <StatusBadge status={form.status} /></p>
-        <div className="admin-actions">
+        <div className="admin-actions admin-responses-actions">
           <button className="btn btn-green" disabled={!respostas.length} onClick={() => baixarCSV(form, respostas)}>Baixar CSV</button>
         </div>
         <div style={{ overflowX: 'auto' }}>
