@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import CrudManager from '../../components/admin/CrudManager.jsx'
 import UsuariosAdmin from '../../components/admin/UsuariosAdmin.jsx'
+import FormulariosAdmin from '../../components/admin/FormulariosAdmin.jsx'
 import { abas } from './config.js'
 
 const ADMINS = 'admins'
+const PRESENCA = 'presenca'
 
 export default function AdminPanel() {
   const { user, sair } = useAuth()
@@ -26,11 +28,12 @@ export default function AdminPanel() {
           {abas.map((a) => (
             <button key={a.chave} className={a.chave === aba ? 'on' : ''} onClick={() => setAba(a.chave)}>{a.rotulo}</button>
           ))}
+          <button className={aba === PRESENCA ? 'on' : ''} onClick={() => setAba(PRESENCA)}>Presença</button>
           <button className={aba === ADMINS ? 'on' : ''} onClick={() => setAba(ADMINS)}>Admins</button>
         </nav>
       </div>
-      {aba === ADMINS
-        ? <UsuariosAdmin />
+      {aba === ADMINS ? <UsuariosAdmin />
+        : aba === PRESENCA ? <FormulariosAdmin />
         : <CrudManager key={atual.chave} colecao={atual.chave} {...atual} />}
     </div>
   )
