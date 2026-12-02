@@ -3,10 +3,16 @@ import { useParams } from 'react-router-dom'
 import { buscarForm, responder } from '../services/formsService.js'
 
 const dataBR = (d) => d?.split('-').reverse().join('/')
+const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+const Pagina = ({ children }) => (
+  <div style={{ maxWidth: 640, margin: '0 auto', padding: '2rem 1rem 4rem' }}>{children}</div>
+)
+const titulo = { fontSize: 'clamp(1.5rem, 5vw, 2.1rem)', lineHeight: 1.15, marginTop: 0 }
 
 export default function Presenca() {
   const { id } = useParams()
-  const [f, setF] = useState(undefined)        
+  const [f, setF] = useState(undefined) 
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [resp, setResp] = useState({})
@@ -16,37 +22,46 @@ export default function Presenca() {
 
   async function enviar(e) {
     e.preventDefault()
+    const emailLimpo = email.trim().toLowerCase()
+    if (!nome.trim()) return setEstado({ s: 'erro', m: 'Informe seu nome completo.' })
+    if (!EMAIL_OK.test(emailLimpo)) {
+      return setEstado({ s: 'erro', m: 'Informe o e-mail completo, por exemplo: nome@gmail.com.' })
+    }
     setEstado({ s: 'enviando' })
     try {
-      await responder(id, { nome, email, respostas: resp })
+      await responder(id, { nome, email: emailLimpo, respostas: resp })
       setEstado({ s: 'ok' })
     } catch (err) {
       setEstado({
         s: 'erro',
         m: err.code === 'permission-denied'
-          ? 'Não foi possível registrar: sua presença já foi registrada com este e-mail ou o formulário foi encerrado.'
+          ? 'Não foi possível registrar. Sua presença já pode ter sido registrada com este e-mail, ou o formulário foi encerrado.'
           : 'Erro ao enviar. Tente novamente.',
       })
     }
   }
 
-  if (f === undefined) return <section className="card"><p>Carregando...</p></section>
-  if (!f) return <section className="card"><p>Formulário não encontrado.</p></section>
-  if (estado.s === 'ok') return <section className="card"><h2>Presença registrada! ✅</h2><p>Obrigado por participar.</p></section>
-  if (f.status !== 'aberto') return <section className="card"><h2>{f.titulo}</h2><p>Este formulário está encerrado.</p></section>
+  if (f === undefined) return <Pagina><section className="card"><p>Carregando...</p></section></Pagina>
+  if (!f) return <Pagina><section className="card"><p>Formulário não encontrado.</p></section></Pagina>
+  if (estado.s === 'ok') {
+    return <Pagina><section className="card"><h2 style={titulo}>Presença registrada!</h2><p>{f.mensagemConfirmacao ?? 'Obrigado por participar.'}</p></section></Pagina>
+  }
+  if (f.status !== 'aberto') {
+    return <Pagina><section className="card"><h2 style={titulo}>{f.titulo} - {dataBR(f.data)}</h2><p>Este formulário está encerrado.</p></section></Pagina>
+  }
 
   return (
-    <section>
-      <form className="card form" onSubmit={enviar}>
-        <h2>{f.titulo} - {dataBR(f.data)}</h2>
+    <Pagina>
+      <form className="card form" onSubmit={enviar} noValidate>
+        <h2 style={titulo}>{f.titulo} - {dataBR(f.data)}</h2>
         {f.leitura && <p><strong>Leitura da vez:</strong> {f.leitura}</p>}
         {f.aviso && <p>⚠️ {f.aviso}</p>}
 
         <label>Nome completo *
-          <input required value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input required autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} />
         </label>
         <label>E-mail *
-          <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
 
         {(f.campos || []).map((c) => (
@@ -62,6 +77,6 @@ export default function Presenca() {
           {estado.s === 'enviando' ? 'Enviando...' : 'Registrar presença'}
         </button>
       </form>
-    </section>
+    </Pagina>
   )
 }

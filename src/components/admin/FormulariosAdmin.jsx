@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   criarForm, definirStatus, editarForm, excluirForm, excluirResposta,
   listarForms, listarRespostas,
@@ -6,9 +6,45 @@ import {
 
 const dataBR = (d) => d?.split('-').reverse().join('/')
 const hoje = () => new Date().toISOString().slice(0, 10)
+const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+function AdminIcon({ name, className = '' }) {
+  let desenho
+  switch (name) {
+    case 'search':
+      desenho = <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></>
+      break
+    case 'calendar-start':
+      desenho = <><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 14h8M8 17h4" /><path d="m8 12.5-1.5 1.5L8 15.5" /></>
+      break
+    case 'calendar-end':
+      desenho = <><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 14h8M12 17h4" /><path d="m16 12.5 1.5 1.5-1.5 1.5" /></>
+      break
+    case 'lock':
+      desenho = <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>
+      break
+    case 'open':
+      desenho = <><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5L16.5 9" /></>
+      break
+    default:
+      desenho = <><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></>
+  }
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{desenho}</svg>
+}
+
+function StatusBadge({ status }) {
+  const aberto = status === 'aberto'
+  return (
+    <span className={`form-status ${aberto ? 'form-status--open' : 'form-status--closed'}`}>
+      <AdminIcon name={aberto ? 'open' : 'closed'} className="form-status__icon" />
+      {aberto ? 'Aberto' : 'Fechado'}
+    </span>
+  )
+}
+
 const novoForm = () => ({
-  titulo: 'Assunto do Formulário', data: hoje(), leitura: '',
-  aviso: 'Que bom ter você aqui! Este formulário serve para [Placeholder]',
+  titulo: 'Lista de Presença', data: hoje(), leitura: '',
+  aviso: 'Que bom ter você aqui! Este formulário serve para registrar a sua participação no encontro de hoje e confirmar que você acompanhou a leitura inicial da obra.',
+  mensagemConfirmacao: 'Obrigado por participar.',
   campos: [{ id: 'comentario', rotulo: 'Dúvidas, sugestões ou comentários?', tipo: 'textarea', obrigatorio: false }],
 })
 const link = (id) => `${window.location.origin}/presenca/${id}`
@@ -30,10 +66,13 @@ function baixarCSV(form, respostas) {
 
 export default function FormulariosAdmin() {
   const [forms, setForms] = useState([])
-  const [edit, setEdit] = useState(null)       
-  const [ver, setVer] = useState(null)        
+  const [edit, setEdit] = useState(null)
+  const [ver, setVer] = useState(null)
   const [msg, setMsg] = useState(null)
   const [carregando, setCarregando] = useState(true)
+  const [busca, setBusca] = useState('')
+  const [de, setDe] = useState('')
+  const [ate, setAte] = useState('')
 
   async function carregar() {
     setCarregando(true)
@@ -42,12 +81,25 @@ export default function FormulariosAdmin() {
   }
   useEffect(() => { carregar() }, [])
 
+  const filtrados = useMemo(() => {
+    const q = semAcento(busca.trim())
+    return forms.filter((f) => {
+      if (q && !semAcento(`${f.titulo} ${f.leitura} ${dataBR(f.data)}`).includes(q)) return false
+      if (de && f.data < de) return false
+      if (ate && f.data > ate) return false
+      return true
+    })
+  }, [forms, busca, de, ate])
+  const temFiltro = Boolean(busca || de || ate)
+  const limparFiltros = () => { setBusca(''); setDe(''); setAte('') }
+
   const ok = (m) => setMsg({ t: 'ok', m })
   const err = (e) => setMsg({ t: 'err', m: e.code === 'permission-denied' ? 'Sem permissão (confira as regras do Firestore).' : e.message })
 
   async function salvar(e) {
     e.preventDefault()
     if (!edit.titulo.trim() || !edit.data) return setMsg({ t: 'err', m: 'Preencha título e data.' })
+    if (edit.campos.some((c) => !c.rotulo.trim())) return setMsg({ t: 'err', m: 'Há pergunta sem texto. Preencha ou remova.' })
     try {
       const { id, ...dados } = edit
       if (id) await editarForm(id, dados)
@@ -95,7 +147,7 @@ export default function FormulariosAdmin() {
           <button className="btn" onClick={() => setVer(null)}>← Voltar</button>
         </div>
         {msg && <p className={`msg ${msg.t}`}>{msg.m}</p>}
-        <p><strong>{respostas.length}</strong> presença(s) registrada(s) · {form.status === 'aberto' ? 'aberto' : 'fechado'}</p>
+        <p><strong>{respostas.length}</strong> presença(s) registrada(s) · <StatusBadge status={form.status} /></p>
         <div className="admin-actions">
           <button className="btn btn-green" disabled={!respostas.length} onClick={() => baixarCSV(form, respostas)}>Baixar CSV</button>
         </div>
@@ -129,8 +181,20 @@ export default function FormulariosAdmin() {
           <label>Data do encontro *<input type="date" value={edit.data} onChange={(e) => setEdit({ ...edit, data: e.target.value })} /></label>
           <label>Leitura da vez<input value={edit.leitura} onChange={(e) => setEdit({ ...edit, leitura: e.target.value })} /></label>
           <label>Aviso<textarea rows="3" value={edit.aviso} onChange={(e) => setEdit({ ...edit, aviso: e.target.value })} /></label>
+          <label>Mensagem de confirmação<textarea rows="3" value={edit.mensagemConfirmacao ?? 'Obrigado por participar.'} onChange={(e) => setEdit({ ...edit, mensagemConfirmacao: e.target.value })} /></label>
 
-          <p className="mono">Nome completo e E-mail sempre aparecem. Perguntas extras:</p>
+          <p className="mono admin-fixed-fields-note"><AdminIcon name="lock" />Campos fixos</p>
+          <div className="card" style={{ opacity: 0.75 }}>
+            <label>Nome completo *
+              <input disabled placeholder="Resposta do participante" />
+            </label>
+            <label>E-mail *
+              <input disabled placeholder="Resposta do participante" />
+            </label>
+          </div>
+
+          <p className="mono">Perguntas extras</p>
+          {edit.campos.length === 0 && <p>Nenhuma pergunta extra.</p>}
           {edit.campos.map((c, i) => (
             <div key={c.id} className="card">
               <label>Pergunta<input value={c.rotulo} onChange={(e) => setCampo(i, 'rotulo', e.target.value)} /></label>
@@ -140,7 +204,10 @@ export default function FormulariosAdmin() {
                   <option value="textarea">Resposta longa</option>
                 </select>
               </label>
-              <label><input type="checkbox" checked={c.obrigatorio} onChange={(e) => setCampo(i, 'obrigatorio', e.target.checked)} /> Obrigatória</label>
+              <label className="admin-required-toggle">
+                <input type="checkbox" checked={c.obrigatorio} onChange={(e) => setCampo(i, 'obrigatorio', e.target.checked)} />
+                <span>Pergunta obrigatória</span>
+              </label>
               <button type="button" className="btn btn-sm btn-danger" onClick={() => rmCampo(i)}>Remover pergunta</button>
             </div>
           ))}
@@ -163,13 +230,42 @@ export default function FormulariosAdmin() {
         <button className="btn btn-green" onClick={() => { setMsg(null); setEdit(novoForm()) }}>+ Novo formulário</button>
       </div>
       {msg && <p className={`msg ${msg.t}`}>{msg.m}</p>}
-      {carregando ? <p>Carregando...</p> : forms.length === 0 ? <div className="card"><p>Nenhum formulário criado ainda.</p></div> : (
+
+      {forms.length > 0 && (
+        <div className="card admin-form-filters">
+          <label className="admin-filter-field" style={{ flex: '2 1 220px' }}>Buscar por nome
+            <span className="admin-filter-control">
+              <AdminIcon name="search" className="admin-filter-icon" />
+              <input type="search" placeholder="Título, leitura ou data" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </span>
+          </label>
+          <label className="admin-filter-field" style={{ flex: '1 1 150px' }}>Data de
+            <span className="admin-filter-control">
+              <AdminIcon name="calendar-start" className="admin-filter-icon" />
+              <input type="date" value={de} max={ate || undefined} onChange={(e) => setDe(e.target.value)} />
+            </span>
+          </label>
+          <label className="admin-filter-field" style={{ flex: '1 1 150px' }}>Data até
+            <span className="admin-filter-control">
+              <AdminIcon name="calendar-end" className="admin-filter-icon" />
+              <input type="date" value={ate} min={de || undefined} onChange={(e) => setAte(e.target.value)} />
+            </span>
+          </label>
+          {temFiltro && <button type="button" className="btn btn-sm admin-filter-clear" onClick={limparFiltros}>Limpar filtros</button>}
+        </div>
+      )}
+      {temFiltro && <p className="mono admin-form-filter-count">{filtrados.length} de {forms.length} formulário(s)</p>}
+
+      {carregando ? <p>Carregando...</p> : forms.length === 0 ? <div className="card"><p>Nenhum formulário criado ainda.</p></div> : filtrados.length === 0 ? (
+        <div className="card"><p>Nenhum formulário encontrado com esses filtros.</p><button className="btn btn-sm" onClick={limparFiltros}>Limpar filtros</button></div>
+      ) : (
         <ul className="admin-list">
-          {forms.map((f) => (
+          {filtrados.map((f) => (
             <li key={f.id} className="card admin-item">
-              <div className="admin-info">
-                <strong>{f.titulo} - {dataBR(f.data)}</strong><br />
-                <span className="mono">{f.status === 'aberto' ? '🟢 Aberto' : '🔴 Fechado'}</span>
+              <div className="admin-info admin-form-info">
+                <strong>{f.titulo} - {dataBR(f.data)}</strong>
+                {f.leitura && <span>{f.leitura}</span>}
+                <StatusBadge status={f.status} />
               </div>
               <div className="admin-actions">
                 <button className="btn btn-sm" onClick={() => copiar(f)}>Copiar link</button>

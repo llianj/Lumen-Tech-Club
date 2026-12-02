@@ -180,6 +180,23 @@ p{margin-bottom:16px}
 .admin-tabs button.on{background:var(--purple);color:var(--on-color);box-shadow:var(--shadow-sm)}
 .admin-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
 .admin-head h2{margin:0;font-size:1.8rem}
+.admin-filter-field{display:grid;gap:6px;min-width:0;font:700 .75rem var(--f-mono);color:var(--text)}
+.admin-filter-control{position:relative;display:block}
+.admin-filter-control input{width:100%;min-height:48px;padding:10px 12px 10px 44px;font: .9rem var(--f-body);color:var(--text);background:var(--bg);border:var(--border);border-radius:var(--radius)}
+.admin-filter-control input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.admin-filter-icon{position:absolute;left:14px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:var(--accent);pointer-events:none}
+.admin-form-filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end}
+.admin-filter-clear{flex:none;margin-left:.25rem}
+.admin-form-filter-count{margin:16px 0 8px;padding:0 10px}
+.admin-form-info{display:grid;align-content:center;gap:6px}
+.form .admin-required-toggle{display:flex;flex-direction:row;align-items:center;gap:1rem;cursor:pointer}
+.form .admin-required-toggle input[type='checkbox']{width:18px;height:18px;padding:0;margin:0;flex:none;box-shadow:none;accent-color:var(--accent)}
+.form-status{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;box-shadow:2px 2px 0 var(--shadow-c);font:700 .72rem var(--f-mono);line-height:1.4;vertical-align:middle;white-space:nowrap}
+.form-status--open{background:var(--green-light);color:var(--text)}
+.form-status--closed{background:var(--surface-2);color:var(--muted)}
+.form-status__icon{width:16px;height:16px;flex:none}
+.admin-fixed-fields-note{display:flex;align-items:center;gap:8px}
+.admin-fixed-fields-note svg{width:17px;height:17px;flex:none;color:var(--accent)}
 .admin-list{list-style:none;display:grid;gap:16px;margin-top:16px}
 .admin-item{display:flex;align-items:center;gap:16px;padding:16px;box-shadow:var(--shadow-sm)}
 .admin-info{flex:1;min-width:0;overflow-wrap:anywhere}
